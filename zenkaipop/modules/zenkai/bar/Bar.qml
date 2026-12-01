@@ -798,6 +798,8 @@ PanelWindow {
 
             cpuPercent: resourceSource.cpuPercent
             memPercent: resourceSource.memPercent
+            cpuTemp: resourceSource.cpuTemp
+            tempWarnThreshold: Math.round(Number(SettingsService.get("bar.resourceWarnTemp")) || 0)
             memUsedLabel: resourceSource.memUsedLabel
             memTotalLabel: resourceSource.memTotalLabel
         }
@@ -1023,6 +1025,8 @@ PanelWindow {
                 memPercent: resourceSource.memPercent
                 cpuWarnThreshold: Math.round(Number(SettingsService.get("bar.resourceWarnCpu")) || 0)
                 memWarnThreshold: Math.round(Number(SettingsService.get("bar.resourceWarnMem")) || 0)
+                cpuTemp: resourceSource.cpuTemp
+                tempWarnThreshold: Math.round(Number(SettingsService.get("bar.resourceWarnTemp")) || 0)
                 onResourcesClicked: win.toggleResourcePopup()
 
                 // "--" until the first fetch lands (or if curl/the network

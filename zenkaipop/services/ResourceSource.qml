@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.modules.common
 
 // The system side of the resource indicator (with MediaSource.qml,
 // TraySource.qml, NotificationSource.qml, QuickSource.qml — one of the
@@ -15,6 +16,10 @@ import QtQuick
 //                cache as "used", which reads as near-100% on a system
 //                that's actually fine)
 //   memUsedLabel / memTotalLabel   e.g. "6.1", "16.0" (GB, one decimal)
+//   cpuTemp       whole °C from the CPU's hwmon sensor, -1 when the machine
+//                has none (a VM, some ARM boards). /sys/class/hwmon has to be
+//                enumerated to find it, so this comes from cpu-temp.sh rather
+//                than a FileView; it rides the same 5 s timer as the rest.
 //
 // Every Bar.qml instantiates its own copy (like MediaSource) — reading
 // two small files every couple of seconds is cheap enough that a
@@ -26,6 +31,9 @@ Scope {
     property real memPercent: 0
     property string memUsedLabel: "--"
     property string memTotalLabel: "--"
+
+    // Whole degrees Celsius, or -1 when the machine has no readable CPU sensor.
+    property real cpuTemp: -1
 
     property var previousCpuStats: null
 
@@ -43,6 +51,22 @@ Scope {
     FileView { id: meminfo; path: "/proc/meminfo" }
     FileView { id: stat; path: "/proc/stat" }
 
+    // cpu-temp.sh walks /sys/class/hwmon (through any shell, so it lives in
+    // scripts/system like the rest of the system helpers). It takes a few
+    // milliseconds and the timer only asks again after 5 s, so it cannot pile up.
+    readonly property string tempScript: Directories.script("system/cpu-temp.sh")
+
+    Process {
+        id: tempProc
+        command: ["sh", root.tempScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const v = parseInt(text.trim(), 10)
+                root.cpuTemp = isNaN(v) ? -1 : v
+            }
+        }
+    }
+
     Timer {
         interval: 5000
         running: root.wanted
@@ -51,6 +75,8 @@ Scope {
         onTriggered: {
             meminfo.reload()
             stat.reload()
+            if (!tempProc.running)
+                tempProc.running = true
 
             const mem = meminfo.text()
             const total = Number(mem.match(/MemTotal:\s*(\d+)/)?.[1] ?? 0)

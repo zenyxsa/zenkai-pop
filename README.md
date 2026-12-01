@@ -113,6 +113,16 @@ Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> to customize your deskt
 </ul>
 </td>
 </tr>
+<tr>
+<td valign="top">
+<b>🌡️ CPU Temperature in the Usage Pill</b>
+<ul>
+  <li><b>Live die temperature</b>: The bar's CPU &amp; RAM pill now shows the chip's temperature beside the load, and the popup adds a temperature keycap between the processor gauge and the memory readout.</li>
+  <li><b>Reads the right sensor</b>: Prefers the package/die label (<code>Package id 0</code> on Intel <code>coretemp</code>, <code>Tctl</code>/<code>Tdie</code> on AMD <code>k10temp</code>/<code>zenpower</code>), falls back to <code>acpitz</code> or any readable hwmon chip, and hides the figure entirely on machines with no sensor.</li>
+  <li><b>Its own alert threshold</b>: Settings &gt; Bar &gt; <i>CPU temp alert at</i> (85 °C by default, 0 = off) turns the thermometer red when the chip runs hot.</li>
+</ul>
+</td>
+</tr>
 </table>
 
 <img src="assets/divider.svg" alt="" width="100%">

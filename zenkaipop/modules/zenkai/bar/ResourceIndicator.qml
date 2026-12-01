@@ -23,6 +23,14 @@ Item {
     property string memUsedLabel: "--"
     property string memTotalLabel: "--"
 
+    // The chip's temperature, whole °C, or -1 when the machine has no readable
+    // sensor (ResourceSource.qml returns -1 there). The figure hides itself in
+    // that case rather than showing a fake 0°.
+    property real cpuTemp: -1
+    property int tempWarnThreshold: 85
+    readonly property bool hasTemp: root.cpuTemp >= 0
+    readonly property string tempLabel: Math.round(root.cpuTemp) + "°"
+
     // True on a standing bar (left / right edge): the two figures stack,
     // each one an icon over its number.
     property bool vertical: false
@@ -30,8 +38,11 @@ Item {
     // Which edge the bar is on, so the hover tag opens towards the screen.
     property string barPosition: "top"
 
-    // What the hover tag says.
-    readonly property string tipText: "CPU " + Math.round(root.cpuPercent) + "% · RAM " + Math.round(root.memPercent) + "%"
+    // What the hover tag says. The temperature segment drops out on a machine
+    // that has no sensor, so the tag never reads "· --".
+    readonly property string tipText: "CPU " + Math.round(root.cpuPercent) + "%"
+        + (root.hasTemp ? " · " + root.tempLabel + "C" : "")
+        + " · RAM " + Math.round(root.memPercent) + "%"
 
     signal clicked()
 
@@ -39,10 +50,14 @@ Item {
     // tint the glyph instead of adding a third color nobody asked for.
     readonly property bool cpuHot: root.cpuWarnThreshold > 0 && cpuPercent >= root.cpuWarnThreshold
     readonly property bool memHot: root.memWarnThreshold > 0 && memPercent >= root.memWarnThreshold
+    readonly property bool tempHot: root.tempWarnThreshold > 0 && root.hasTemp && root.cpuTemp >= root.tempWarnThreshold
 
     // CPU is the chip, RAM the pie that fills with it (LoadGlyphs.js, issue #168).
     readonly property string cpuGlyphName: LG.cpu()
     readonly property string memGlyphName: LG.ram(root.memPercent)
+    // The thermometer for the temperature — not a LoadGlyphs pie: a die
+    // temperature is not a share of anything, so a filling pie would lie.
+    readonly property string tempGlyphName: "device_thermostat"
 
     implicitWidth: pill.implicitWidth
     implicitHeight: pill.implicitHeight
@@ -80,6 +95,30 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.cpuPercent + "%"
                     color: root.cpuHot ? "#e0575b" : mt.chipInk
+                    font.family: mt.fontFamily
+                    font.pixelSize: mt.fontSizeInfo
+                    font.weight: Font.ExtraBold
+                    font.styleName: mt.fontStyleBold
+                }
+            }
+
+            // The chip's temperature sits between CPU and RAM: it belongs to
+            // the CPU figure above it. Absent (not zero) on a machine without
+            // a sensor, so the stack closes up instead of leaving a hole.
+            Column {
+                visible: root.hasTemp
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 1
+                MaterialIcon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: root.tempGlyphName
+                    size: 18
+                    color: root.tempHot ? "#e0575b" : mt.chipInk
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: root.tempLabel
+                    color: root.tempHot ? "#e0575b" : mt.chipInk
                     font.family: mt.fontFamily
                     font.pixelSize: mt.fontSizeInfo
                     font.weight: Font.ExtraBold
@@ -125,6 +164,27 @@ Item {
                 Text {
                     text: root.cpuPercent + "%"
                     color: root.cpuHot ? "#e0575b" : mt.chipInk
+                    font.family: mt.fontFamily
+                    font.pixelSize: mt.fontSizeInfo
+                    font.weight: Font.ExtraBold
+                    font.styleName: mt.fontStyleBold
+                }
+            }
+
+            // Temperature, tucked against the CPU figure it belongs to. Hidden
+            // where there is no sensor (see the vertical version above).
+            RowLayout {
+                visible: root.hasTemp
+                spacing: 5
+                MaterialIcon {
+                    Layout.alignment: Qt.AlignVCenter
+                    name: root.tempGlyphName
+                    size: 18
+                    color: root.tempHot ? "#e0575b" : mt.chipInk
+                }
+                Text {
+                    text: root.tempLabel
+                    color: root.tempHot ? "#e0575b" : mt.chipInk
                     font.family: mt.fontFamily
                     font.pixelSize: mt.fontSizeInfo
                     font.weight: Font.ExtraBold

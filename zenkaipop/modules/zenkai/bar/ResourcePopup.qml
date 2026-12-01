@@ -21,12 +21,20 @@ import "../../common/functions/LoadGlyphs.js" as LG
 //                 of 90 or more shakes its gauge once, the same line the bar's
 //                 own glyph turns red at.
 //   The keys      the memory in use, "6.1 of 16.0 GB", on two keycaps like the
-//                 battery's time.
+//                 battery's time. The CPU's temperature rides alongside, on its
+//                 own keycap, since a °C reading is a single number and would
+//                 read as nonsense on a 0-100 load gauge.
 ZenkaiPopup {
     id: root
 
     property real cpuPercent: 0
     property real memPercent: 0
+    // The chip's temperature, whole °C, -1 when the machine has no readable
+    // sensor (ResourceSource.qml). The strip below hides itself in that case.
+    property real cpuTemp: -1
+    property int tempWarnThreshold: 85
+    readonly property bool hasTemp: root.cpuTemp >= 0
+    readonly property bool tempHot: root.tempWarnThreshold > 0 && root.hasTemp && root.cpuTemp >= root.tempWarnThreshold
     property string memUsedLabel: "--"
     property string memTotalLabel: "--"
 
@@ -146,6 +154,66 @@ ZenkaiPopup {
             hot: root.cpuHot
             wave: root.fillWave
             shake: root.cpuHot ? root.shakeX : 0
+        }
+
+        // ===== the chip's temperature, on a keycap =====
+        // It belongs to the Processor gauge above it, so it sits right under
+        // that rather than at the bottom with the memory readout. Hidden whole
+        // on a machine without a sensor, so the card closes up instead of
+        // showing a "0 °C" that was never measured.
+        Item {
+            id: tempRow
+            visible: root.hasTemp
+            width: root.innerW
+            height: visible ? 42 : 0
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+
+                Pill {
+                    width: Math.max(46, tempText.implicitWidth + 26)
+                    height: 38
+                    shadowDy: 4
+                    cornerRadius: 14
+                    ringWidth: 4
+                    fillColor: root.tempHot ? "#e0575b" : mt.chipFill
+
+                    Text {
+                        id: tempText
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: -2
+                        text: Math.round(root.cpuTemp) + "°"
+                        color: root.tempHot ? mt.textWhite : mt.chipInk
+                        font.family: mt.fontFamily
+                        font.pixelSize: 22
+                        font.weight: Font.ExtraBold
+                        font.styleName: mt.fontStyleBold
+                    }
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: -2
+                    leftPadding: 4
+                    spacing: 1
+
+                    Text {
+                        text: "Die temperature"
+                        color: root.tempHot ? "#e0575b" : mt.ink
+                        font.family: mt.fontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.ExtraBold
+                        font.styleName: mt.fontStyleBold
+                    }
+                    Text {
+                        text: root.tempHot ? "running hot · Celsius" : "Celsius, package sensor"
+                        color: mt.inkSub
+                        font.family: mt.fontFamily
+                        font.pixelSize: 10
+                    }
+                }
+            }
         }
 
         LoadGauge {

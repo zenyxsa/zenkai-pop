@@ -158,6 +158,7 @@ Singleton {
         "bar.workspaceWrap": false,     // wrap wheel scrolling between first and last workspace
         "bar.resourceWarnCpu": 85,      // CPU % threshold for warning highlight on the bar pill (0 = off)
         "bar.resourceWarnMem": 85,      // RAM % threshold for warning highlight on the bar pill (0 = off)
+        "bar.resourceWarnTemp": 85,     // CPU °C threshold for warning highlight on the bar pill (0 = off)
         "bar.scrollHints": true,        // a small marker on modules that react to the scroll wheel
         "tray.scroll": true,            // the wheel over a tray icon is sent to the app
         // ===== Weather =====

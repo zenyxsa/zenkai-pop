@@ -93,6 +93,9 @@ Item {
     property bool workspaceWrap: false
     property int cpuWarnThreshold: 85
     property int memWarnThreshold: 85
+    // CPU temperature in whole °C, -1 when the machine has no readable sensor.
+    property real cpuTemp: -1
+    property int tempWarnThreshold: 85
 
     // What a zone's modules take on a standing bar, the workspace badges left out,
     // with the gap between each and the badges. It goes by which modules are
@@ -1040,6 +1043,8 @@ Item {
             memPercent: status_Bar.memPercent
             cpuWarnThreshold: status_Bar.cpuWarnThreshold
             memWarnThreshold: status_Bar.memWarnThreshold
+            cpuTemp: status_Bar.cpuTemp
+            tempWarnThreshold: status_Bar.tempWarnThreshold
             barPosition: status_Bar.barPosition
             onClicked: status_Bar.resourcesClicked()
         }

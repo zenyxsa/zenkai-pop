@@ -330,6 +330,19 @@ SettingsPage {
             value: SettingsService.get("bar.resourceWarnMem")
             onMoved: v => SettingsService.set("bar.resourceWarnMem", v)
         }
+
+        SettingStepper {
+            icon: "device_thermostat"
+            label: "CPU temp alert at"
+            from: 0
+            to: 110
+            step: 5
+            suffix: " °C"
+            specialValue: 0
+            specialText: "Off"
+            value: SettingsService.get("bar.resourceWarnTemp")
+            onMoved: v => SettingsService.set("bar.resourceWarnTemp", v)
+        }
     }
 
     SectionCard {
