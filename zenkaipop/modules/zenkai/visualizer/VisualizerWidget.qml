@@ -300,7 +300,7 @@ PanelWindow {
 
     readonly property string cavaConf: Directories.script("cava/cava-zenkai.conf")
 
-    readonly property string analyzerScript: Directories.script("cava/zenkai_analyzer.py")
+    readonly property string analyzerScript: Directories.script("cava/run-analyzer.sh")
 
     // The note analyzer (scripts/cava/zenkai_analyzer.py) is the audio tap unless it
     // is switched off in settings or it could not start (no python3 / numpy /
@@ -338,7 +338,7 @@ PanelWindow {
     Process {
         id: analyzerProc
         running: win.wantAudio && win.useAnalyzer
-        command: ["nice", "-n", "5", "python3", win.analyzerScript, "--engine", VisualizerService.useAubio ? "auto" : "numpy"]
+        command: ["nice", "-n", "5", "sh", win.analyzerScript, "--engine", VisualizerService.useAubio ? "auto" : "numpy"]
 
         property double startedAt: 0
 

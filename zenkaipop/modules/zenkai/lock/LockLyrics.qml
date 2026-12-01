@@ -109,7 +109,7 @@ Item {
     // The line changes at most every few seconds, so a 10 Hz clock is plenty here (the
     // widget's per-frame redraw is for its word-by-word animation, which this has none of).
     Timer {
-        interval: 100
+        interval: SettingsService.reducedEffects ? 250 : 100
         repeat: true
         running: root.haveLines && root.playing
         onTriggered: root.now = Date.now()

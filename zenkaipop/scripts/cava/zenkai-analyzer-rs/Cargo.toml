@@ -1,0 +1,12 @@
+[package]
+name = "zenkai-analyzer"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust drop-in replacement for zenkai_analyzer.py (60fps audio FFT, onset & pitch tracker)"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

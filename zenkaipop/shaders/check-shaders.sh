@@ -7,7 +7,7 @@
 #   ./shaders/check-shaders.sh        (then ./shaders/compile-shaders.sh if it lists anything)
 cd "$(dirname "$0")"
 bad=0
-for src in *.vert *.frag; do
+for src in *.vert *.frag visualizer/*.vert visualizer/*.frag; do
     [ -e "$src" ] || continue
     if [ ! -e "$src.qsb" ]; then
         echo "missing: $src.qsb"; bad=1

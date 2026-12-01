@@ -30,4 +30,7 @@ while running && [ "$i" -lt 50 ]; do
 done
 running && { echo "the old shell didn't stop" >&2; exit 1; }
 
-exec qs -p "$dir" -n -d >/dev/null 2>&1
+exec env MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}" \
+    QSG_ATLAS_WIDTH="${QSG_ATLAS_WIDTH:-1024}" \
+    QSG_ATLAS_HEIGHT="${QSG_ATLAS_HEIGHT:-1024}" \
+    qs -p "$dir" -n -d >/dev/null 2>&1

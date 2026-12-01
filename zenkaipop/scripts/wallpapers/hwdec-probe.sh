@@ -17,7 +17,11 @@ for dev in /dev/dri/renderD*; do
     [ -e "$dev" ] || continue
     echo "node=$dev"
     if [ "$has_vainfo" = 1 ]; then
-        out=$(vainfo --display drm --device "$dev" 2>&1)
+        if command -v timeout >/dev/null 2>&1; then
+            out=$(timeout 5 vainfo --display drm --device "$dev" 2>&1)
+        else
+            out=$(vainfo --display drm --device "$dev" 2>&1)
+        fi
         rc=$?
         vld="no"
         printf '%s\n' "$out" | grep -q "VAEntrypointVLD" && vld="yes"

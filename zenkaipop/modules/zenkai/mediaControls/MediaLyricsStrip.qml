@@ -109,7 +109,7 @@ Rectangle {
     }
 
     Timer {
-        interval: 120
+        interval: SettingsService.reducedEffects ? 250 : 120
         repeat: true
         running: root.haveLines && root.playing && root.active
         onTriggered: root.now = Date.now()

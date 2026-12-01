@@ -45,7 +45,7 @@ Item {
     // Extra mpv options; the defaults are the ones a wallpaper wants.
     // load-scripts=no prevents /etc/mpv/scripts/mpris.so from exposing live wallpapers as music/media.
     // hwdec-software-fallback=yes allows clean recovery on unsupported codecs/frames.
-    property string baseMpvOptions: "no-audio load-scripts=no loop=inf panscan=1.0 terminal=no screenshot-format=jpg screenshot-jpeg-quality=95 hwdec-software-fallback=yes"
+    property string baseMpvOptions: "no-audio load-scripts=no loop=inf panscan=1.0 terminal=no screenshot-format=jpg screenshot-jpeg-quality=95 hwdec-software-fallback=yes scale=bilinear dscale=bilinear dither-depth=no"
     readonly property var hwdecState: WallpaperService.hwdecState
     readonly property string mpvOptions: HwdecMath.buildMpvOptions(root.baseMpvOptions, root.hwdecState)
 

@@ -17,7 +17,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprctl setcursor " .. cursorTheme .. " " .. cursorSize)
 
     -- The shell: bar, dock, phone, lockscreen, notifications, polkit, wallpaper
-    hl.exec_cmd(QS)
+    -- MALLOC_ARENA_MAX=2 + 1024px atlas cut glibc multi-thread arena RSS bloat on Qt6/Quickshell
+    hl.exec_cmd("env MALLOC_ARENA_MAX=2 QSG_ATLAS_WIDTH=1024 QSG_ATLAS_HEIGHT=1024 " .. QS)
 
     -- Idle: dim/lock/sleep (the lock itself is the shell's: see hypridle.conf)
     hl.exec_cmd("hypridle")

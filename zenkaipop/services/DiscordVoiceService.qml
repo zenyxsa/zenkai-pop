@@ -220,11 +220,11 @@ Singleton {
         onTriggered: root.start(false)
     }
 
-    readonly property string bridgeScript: Directories.script("discordVoice/discord_voice_bridge.py")
+    readonly property string bridgeScript: Directories.script("discordVoice/run-discord-bridge.sh")
 
     Process {
         id: bridge
-        command: ["python3", root.bridgeScript]
+        command: ["sh", root.bridgeScript]
         stdinEnabled: true
         onStarted: root.flushPendingMessages()
         stdout: SplitParser { onRead: data => root.handleLine(data) }

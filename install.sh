@@ -433,6 +433,10 @@ fi
 if [ "$DRY" = 0 ] && [ -f "$HERE/check-deps.sh" ]; then
     printf '\n'; ZENKAIPOP_DIR="$QS_DEST" bash "$HERE/check-deps.sh" --core
 fi
+if [ "$DRY" = 0 ] && command -v cargo >/dev/null 2>&1 && [ -x "$QS_DEST/scripts/build-native.sh" ]; then
+    info "building optional zero-dep Rust audio/discord helpers (replaces Python daemons)"
+    bash "$QS_DEST/scripts/build-native.sh" >/dev/null 2>&1 && ok "native Rust helpers built" || warn "Rust helper build skipped (Python fallbacks stay active)"
+fi
 
 # A shell that is already running keeps the old files: the folder it watches was moved
 # aside, and a reload inside the same process can fail on Qt state left from them

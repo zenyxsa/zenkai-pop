@@ -31,7 +31,7 @@ function handler(name) {              // `onFooChanged: { ... }`
 
 function make(screens) {
     const settings = { "wallpaper.perMonitor": false, "wallpaper.separateLock": false };
-    const log = { lockSaves: [], lockScreenSaves: 0, deskSaves: [], stillJobs: [] };
+    const log = { lockSaves: [], lockScreenSaves: 0, deskSaves: [], stillJobs: [], hooks: [] };
     const Quickshell = { screens: screens.map(n => ({ name: n })) };
     const root = {
         restoring: false, defaultPath: "", screenPaths: {}, lockDefaultPath: "", lockScreenPaths: {}, stills: {},
@@ -48,6 +48,7 @@ function make(screens) {
     const saver = { save: p => log.deskSaves.push(p) }, screensSaver = { saveAll() {} };
     // The real code refers to these as free identifiers (ids in the QML file).
     const ids = { saver, screensSaver,
+        HookService: { emit: (ev, args) => log.hooks.push({ ev, args }) },
         lockSaver: { save: p => log.lockSaves.push(p) },
         lockScreensSaver: { saveAll: () => log.lockScreenSaves++ },
         SettingsService: { set: (k, v) => { settings[k] = v; if (k === "wallpaper.perMonitor") root.__perChanged(); if (k === "wallpaper.separateLock") root.__lockChanged(); } } };
