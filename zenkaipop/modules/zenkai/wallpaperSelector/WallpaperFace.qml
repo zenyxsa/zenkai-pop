@@ -992,11 +992,12 @@ Item {
                         source: cell.wh ? cell.wh.thumb : WallpaperService.thumbUrl(cell.path)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        // Do not retain scrolled wallpaper thumbnails in Qt's global pixmap cache
+                        // after the picker closes; the disk cache / OS page cache still serves them fast.
+                        cache: false
                         // Decoded as dense as the screen it lands in (the phone's
-                        // screen layer is renderScale x 2 texels per design unit);
-                        // a fixed 520 was too few once the picture is cropped to
-                        // the cell and the phone is shown at full size or bigger.
-                        sourceSize.width: Math.ceil(Math.max(cell.tw, cell.th * 1.8) * face.renderScale * 2)
+                        // screen layer is renderScale x fboOversample texels per design unit).
+                        sourceSize.width: Math.ceil(Math.max(cell.tw, cell.th * 1.8) * face.renderScale * SettingsService.fboOversample)
                         opacity: status === Image.Ready ? 1 : 0
 
                         Behavior on opacity {
@@ -1547,10 +1548,11 @@ Item {
                             : (face.viewIsVideo ? WallpaperService.thumbUrl(face.viewPath) : "file://" + face.viewPath)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
+                    cache: false
                     // As dense as the screen it lands in (was a fixed 1680 x 1050,
                     // which is short of it above about 100% scale).
-                    sourceSize: Qt.size(Math.min(3840, Math.ceil(viewerArea.cardW * face.renderScale * 2)),
-                                        Math.min(2400, Math.ceil(viewerArea.cardH * face.renderScale * 2)))
+                    sourceSize: Qt.size(Math.min(3840, Math.ceil(viewerArea.cardW * face.renderScale * SettingsService.fboOversample)),
+                                        Math.min(2400, Math.ceil(viewerArea.cardH * face.renderScale * SettingsService.fboOversample)))
                     opacity: status === Image.Ready ? 1 : 0
 
                     Behavior on opacity {

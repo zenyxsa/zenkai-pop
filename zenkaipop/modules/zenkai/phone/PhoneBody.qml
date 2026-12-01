@@ -192,12 +192,12 @@ Item {
     // passes redone every frame (the wall and the scene). Put it back to 4
     // for the old behaviour.
     property int moveSamples: 2
-    // Anti-aliasing samples at rest. This was 8, and it is the biggest memory
-    // cost in the whole shell: the phone's three big layers (scene, wall,
-    // face) each keep a multisample buffer of  samples x layer size.  On top of
-    // the 2x supersampling above, 4 looks the same and uses half the memory.
-    // Set it back to 8 for the old look.
-    property int restSamples: 4
+    // Anti-aliasing samples at rest. This was 8, then 4, and it is the biggest
+    // graphics memory cost in the whole shell: the phone's three big layers
+    // (scene, wall, face) each keep a multisample buffer of samples x layer size.
+    // On top of the 2x supersampling above, 2 samples matches `moveSamples` and
+    // halves the MSAA buffer footprint while the phone is warm.
+    property int restSamples: 2
     property real moveMegapixels: 8
     // While the phone is turning between the Quick Panel and the Settings
     // (turnRoll is not 0) there are two of them being redrawn every frame, each
@@ -229,7 +229,7 @@ Item {
     // buffers still there. Set `coolDelay` to a huge number (or windowShown to
     // true) to get the old always-resident behaviour back.
     property bool windowShown: true
-    property int coolDelay: 20000
+    property int coolDelay: 10000
     readonly property bool onScreen: windowShown && root.visible
     property bool warm: false
 

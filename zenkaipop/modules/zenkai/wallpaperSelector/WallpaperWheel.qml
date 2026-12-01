@@ -674,7 +674,8 @@ Item {
                         source: !gon.valid ? "" : (gon.entry && gon.entry.wh ? gon.entry.wh.thumb : WallpaperService.thumbUrl(gon.path))
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        sourceSize.width: Math.ceil((root.cardW - 22) * root.renderScale * 2)
+                        cache: false
+                        sourceSize.width: Math.ceil((root.cardW - 22) * root.renderScale * SettingsService.fboOversample)
                         opacity: status === Image.Ready ? 1 : 0
 
                         Behavior on opacity {
@@ -691,7 +692,8 @@ Item {
                         source: gon.sharpOn && gon.valid && gon.path !== "" ? "file://" + gon.path : ""
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        sourceSize.width: Math.ceil((root.cardW - 22) * root.renderScale * 2)
+                        cache: false
+                        sourceSize.width: Math.ceil((root.cardW - 22) * root.renderScale * SettingsService.fboOversample)
                         opacity: status === Image.Ready ? 1 : 0
 
                         Behavior on opacity {

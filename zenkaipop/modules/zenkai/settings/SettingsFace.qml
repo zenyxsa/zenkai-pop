@@ -185,34 +185,117 @@ Item {
         }
     }
 
+    // ===== what is built, and what is let go =====
+    // A built page is a few hundred items (cards, keys, sliders, every icon and
+    // text of a whole settings page), and it stays built for as long as
+    // `visited[i]` is true -- the Loader below only ever sets `active` from
+    // that. Left alone, opening the Settings once builds all six of them (the
+    // warm-up timer walked the whole list) and they all stayed for the rest of
+    // the session: measured, that was ~110 MB of QML objects the shell never
+    // gave back, and they outlived the phone by a long way.
+    //
+    // So only the page you are on and the ones either side of it are built (the
+    // neighbours are what the sideways slide between pages needs ready, and
+    // nothing further away can be reached in one step), and everything else is
+    // let go: when the Settings go away, `visited` keeps only the page you were
+    // on (nothing at all on the menu); while they are up, `trimPages()` gives
+    // back a page you have paged three or more away from. Coming back rebuilds
+    // the page you left on -- it is the page on screen while the phone turns
+    // in, and it is built once the phone is still (that is what `calm` guards),
+    // never in the middle of the animation.
+    //
+    // Scroll positions still survive while the Settings stay open; across a
+    // close they do not, which is the point.
+    function visitedWindow() {
+        const keep = []
+        for (let i = 0; i < face.pages.length; i++)
+            keep.push(i >= face.pageIndex - 1 && i <= face.pageIndex + 1)
+        return keep
+    }
+
+    function releasePages() {
+        const keep = []
+        for (let i = 0; i < face.pages.length; i++)
+            keep.push(!face.hub && i === face.pageIndex)
+        face.visited = keep
+    }
+
+    // Gives back one page that is too far from the one on screen to be slid
+    // to. Returns true if it did, so the caller can wait a beat before the
+    // next one. Never runs during a search (the results are read from every
+    // built page).
+    function trimPages() {
+        if (face.hub || face.searching)
+            return false
+        const keep = face.visitedWindow()
+        for (let i = 0; i < keep.length; i++) {
+            if (face.visited[i] && !keep[i]) {
+                const v = face.visited.slice()
+                v[i] = false
+                face.visited = v
+                return true
+            }
+        }
+        return false
+    }
+
     onActiveChanged: {
         if (active && hub)
             face.scrollPagesToTop()
-        if (!active)
+        if (!active) {
             search.clear()
+            face.releasePages()
+        }
     }
 
     // False while the phone is still turning in / out or ringing out
-    // (SettingsStage hands it down). The pages that have not been built yet are
-    // warmed up one by one on the timer below, and building a page is a few
-    // hundred items on the one thread that also drives the turn: done DURING the
-    // turn, those builds were stalls in the middle of the animation. They wait
-    // until the phone has landed instead (and are built incrementally between
-    // frames, see the Loader below). Defaults to true, so nothing else changes.
+    // (SettingsStage hands it down). A page that has to be built is built while
+    // the phone is still, never during the turn: building one is a few hundred
+    // items on the one thread that also drives the turn, and done DURING it
+    // those builds were stalls in the middle of the animation. Defaults to true,
+    // so nothing else changes.
     property bool calm: true
+
+    // Builds the page you are on (or left on) once the phone has settled, and
+    // the one on either side of it a beat later, so the sideways slide between
+    // pages never has to build one on the way; then gives back a page that is
+    // no longer near. One page per tick, spread out, so no single frame does a
+    // few hundred items' work.
+    //
+    // `running` is a plain binding (nothing ever assigns it) so it starts again
+    // by itself when the Settings come back and `releasePages()` has left a
+    // page to rebuild -- an imperative `running = false` here would break the
+    // binding for good, and the page you left on would never come back.
+    readonly property bool needsPages: {
+        if (!face.active || !face.calm)
+            return false
+        const want = face.visitedWindow()
+        if (!face.hub && !face.searching) {
+            for (let i = 0; i < face.pages.length; i++) {
+                if (face.visited[i] && !want[i])
+                    return true
+            }
+        }
+        for (let i = 0; i < face.pages.length; i++) {
+            if (!face.visited[i] && want[i])
+                return true
+        }
+        return false
+    }
 
     Timer {
         interval: 280
         repeat: true
-        running: face.active && face.calm
+        running: face.needsPages
         onTriggered: {
+            const want = face.visitedWindow()
             for (let i = 0; i < face.pages.length; i++) {
-                if (!face.visited[i]) {
+                if (!face.visited[i] && want[i]) {
                     face.visit(i)
                     return
                 }
             }
-            running = false
+            face.trimPages()
         }
     }
 
@@ -494,11 +577,24 @@ Item {
     property int selected: 0
     readonly property bool searching: searchText.trim() !== ""
 
+    // A search reads every page (rebuildResults walks each one's cards), so the
+    // pages are all visited while there is a query. That is the one time the
+    // whole set is allowed to exist; as soon as the query is gone they are cut
+    // back to the three around the page you are on.
+    property bool wasSearching: false
+
     onSearchTextChanged: {
         if (searching) {
             for (let i = 0; i < pages.length; i++)
                 visit(i)
+        } else if (wasSearching) {
+            const keep = face.visitedWindow()
+            const v = []
+            for (let i = 0; i < pages.length; i++)
+                v.push(keep[i] && face.visited[i])
+            face.visited = v
         }
+        wasSearching = searching
         searchTimer.restart()
     }
 
