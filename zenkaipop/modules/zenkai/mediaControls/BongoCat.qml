@@ -21,7 +21,7 @@ Item {
         ? mt.attributeColors[1] : root.accent2
 
     implicitWidth: root.compact ? 78 : 84
-    implicitHeight: 58
+    implicitHeight: 68
 
     readonly property real s: Math.min(width / 84, height / 58)
     readonly property bool animating: root.active && root.playing && SettingsService.animationsEnabled

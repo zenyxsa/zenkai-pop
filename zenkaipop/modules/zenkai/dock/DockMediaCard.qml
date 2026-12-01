@@ -29,7 +29,7 @@ DockCard {
 
     readonly property real artSize: 92
     readonly property real companionGap: 10
-    readonly property real companionH: 58
+    readonly property real companionH: 68
     readonly property real laneGap: 10
     readonly property real laneH: 22
     readonly property real timesH: 14
@@ -220,7 +220,7 @@ DockCard {
 
         BongoCat {
             id: bongoCat
-            width: 78
+            width: 88
             height: companionRow.height
             compact: true
             playing: root.playing

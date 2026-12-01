@@ -18,7 +18,7 @@ Rectangle {
     property bool hasTrack: false
     property color accent: mt.accentCyan
 
-    implicitHeight: 58
+    implicitHeight: 68
     radius: 12
     color: mt.surfaceHover
     border.width: 2
@@ -187,7 +187,7 @@ Rectangle {
             elide: Text.ElideRight
             color: root.haveLines ? mt.ink : mt.inkSub
             font.family: mt.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.weight: root.haveLines ? Font.ExtraBold : Font.DemiBold
             opacity: root.playing || !root.haveLines ? 1 : 0.72
 
@@ -204,7 +204,7 @@ Rectangle {
             elide: Text.ElideRight
             color: mt.inkSub
             font.family: mt.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.Medium
         }
     }

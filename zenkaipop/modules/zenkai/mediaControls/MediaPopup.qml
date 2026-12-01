@@ -606,8 +606,8 @@ ZenkaiPopup {
 
             BongoCat {
                 id: bongoCat
-                width: 82
-                height: 58
+                width: 96
+                height: 68
                 playing: root.playing
                 active: root.open
                 accent: root.tone
@@ -617,7 +617,7 @@ ZenkaiPopup {
             MediaLyricsStrip {
                 id: lyricsStrip
                 width: stack.width - bongoCat.width - companionRow.spacing
-                height: 58
+                height: 68
                 player: root.p
                 playing: root.playing
                 active: root.open
