@@ -133,9 +133,6 @@ Singleton {
         if (root.nudged)
             return
         root.nudged = true
-        Quickshell.execDetached(["notify-send", "-a", "zenkaipop", "-i", "material:system_update",
-            root.total + " updates are waiting",
-            "Click the update badge in the bar to run them in a terminal."])
     }
 
     // A first look a little after startup (the network is often not up yet at

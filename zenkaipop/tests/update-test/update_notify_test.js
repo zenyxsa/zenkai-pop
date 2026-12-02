@@ -113,7 +113,7 @@ ok("timed looks keep the shown answer; user looks say checking", () => {
 });
 ok("settings keys exist with the right types, and presets leave the 'updates.' prefix alone", () => {
     const s = read("services/SettingsService.qml");
-    assert(/"updates\.shellNotify": true/.test(s));
+    assert(/"updates\.shellNotify": false/.test(s));
     assert(/"updates\.shellHours": 6/.test(s));
     const p = read("services/DesktopPresetService.qml");
     assert(/keepPrefix: \[[^\]]*"updates\."/.test(p));

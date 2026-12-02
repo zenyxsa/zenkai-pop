@@ -222,9 +222,6 @@ Singleton {
         root.told = now
         if (fresh.length === 0)
             return
-        const body = fresh.map(s => s.id + ": " + s.error).join("\n")
-        Quickshell.execDetached(["notify-send", "-a", "Shell", "-i", "material:extension_off",
-            fresh.length === 1 ? "A plugin was not loaded" : fresh.length + " plugins were not loaded", body])
         for (const s of fresh)
             console.warn("PluginService: skipped plugin \"" + s.id + "\": " + s.error)
     }

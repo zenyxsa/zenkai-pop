@@ -370,8 +370,23 @@ osc() { printf '\033]%s;%s\033\\' "$1" "$2"; }
 getc() { eval "printf '%s' \"\$col_c$1\""; }
 
 fish_push() {
+    # Only write OSC sequences to PTYs that actually have a process attached
+    # (e.g. interactive terminals). Daemons like kded6/kwrited ("Local System
+    # Message Service") hold an unattached PTY open to catch `write`/`wall`
+    # messages, and writing to it pops up raw escape sequences as a notification.
+    if have ps && have awk; then
+        _pts=$(ps -u "$(id -u)" -o tty= 2>/dev/null | awk '/^pts\/[0-9]+$/ { printf " %s", $1 }')
+    else
+        _pts=""
+    fi
     for p in /dev/pts/[0-9]*; do
         [ -c "$p" ] && [ -w "$p" ] && [ -O "$p" ] || continue
+        if [ -n "$_pts" ] || { have ps && have awk; }; then
+            case "$_pts " in
+                *" ${p#/dev/} "*) ;;
+                *) continue ;;
+            esac
+        fi
         ( cat "$1" > "$p" 2>/dev/null & )
     done
 }

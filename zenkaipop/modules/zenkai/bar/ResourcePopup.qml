@@ -39,8 +39,10 @@ ZenkaiPopup {
     property string memTotalLabel: "--"
 
     readonly property int pad: 16
-    readonly property int innerW: 304
-    readonly property real halfW: (root.innerW - 10) / 2
+    readonly property int innerW: root.hasTemp ? 346 : 304
+    readonly property int plateGap: root.hasTemp ? 8 : 10
+    readonly property real plateW: (root.innerW - (root.hasTemp ? 2 : 1) * root.plateGap) / (root.hasTemp ? 3 : 2)
+    readonly property string tempLabel: Math.round(root.cpuTemp) + "°"
 
     contentWidth: root.innerW + 2 * root.pad
     contentHeight: stack.implicitHeight + 2 * root.pad - 2
@@ -56,12 +58,22 @@ ZenkaiPopup {
         return 0
     }
 
+    function tempTierOf(t) {
+        if (root.tempHot) return 4
+        if (t >= 75) return 3
+        if (t >= 65) return 2
+        if (t >= 50) return 1
+        return 0
+    }
+
     readonly property var words: ["CHILL", "STEADY", "BUSY", "HEAVY", "MAXED"]
+    readonly property var tempWords: ["CHILL", "WARM", "TOASTY", "HOT", "MAXED"]
     // The calm tiers (0, 1) keep the accent gradient; the rest take a colour.
     readonly property var tierFill: [mt.accentMint, mt.accentMint, "#FFE066", "#FF9ECB", "#e0575b"]
 
     readonly property int cpuTier: root.tierOf(root.cpuPercent)
     readonly property int memTier: root.tierOf(root.memPercent)
+    readonly property int tempTier: root.tempTierOf(root.cpuTemp)
     readonly property bool cpuHot: root.cpuTier === 4
     readonly property bool memHot: root.memTier === 4
 
@@ -105,7 +117,7 @@ ZenkaiPopup {
         // instead of replaying the fill-in.
         if (open && root.reveal < 0.35) {
             fillAnim.restart()
-            if (root.cpuHot || root.memHot)
+            if (root.cpuHot || root.memHot || root.tempHot)
                 shakeAnim.restart()
         }
     }
@@ -120,10 +132,10 @@ ZenkaiPopup {
         // ===== the plates =====
         Row {
             width: root.innerW
-            spacing: 10
+            spacing: root.plateGap
 
             LoadPlate {
-                width: root.halfW
+                width: root.plateW
                 label: "CPU"
                 glyph: LG.cpu()
                 pct: root.cpuPercent
@@ -133,13 +145,25 @@ ZenkaiPopup {
             }
 
             LoadPlate {
-                width: root.halfW
+                width: root.plateW
                 label: "RAM"
                 glyph: LG.ram(root.memPercent)
                 pct: root.memPercent
                 colorTop: root.plateTop(root.memTier)
                 colorBottom: root.plateBottom(root.memTier)
                 ink: root.plateInkFor(root.memTier)
+            }
+
+            LoadPlate {
+                visible: root.hasTemp
+                width: root.plateW
+                label: "TEMP"
+                glyph: "device_thermostat"
+                pct: Math.max(0, root.cpuTemp)
+                unit: "°C"
+                colorTop: root.plateTop(root.tempTier)
+                colorBottom: root.plateBottom(root.tempTier)
+                ink: root.plateInkFor(root.tempTier)
             }
         }
 
@@ -154,66 +178,6 @@ ZenkaiPopup {
             hot: root.cpuHot
             wave: root.fillWave
             shake: root.cpuHot ? root.shakeX : 0
-        }
-
-        // ===== the chip's temperature, on a keycap =====
-        // It belongs to the Processor gauge above it, so it sits right under
-        // that rather than at the bottom with the memory readout. Hidden whole
-        // on a machine without a sensor, so the card closes up instead of
-        // showing a "0 °C" that was never measured.
-        Item {
-            id: tempRow
-            visible: root.hasTemp
-            width: root.innerW
-            height: visible ? 42 : 0
-
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Pill {
-                    width: Math.max(46, tempText.implicitWidth + 26)
-                    height: 38
-                    shadowDy: 4
-                    cornerRadius: 14
-                    ringWidth: 4
-                    fillColor: root.tempHot ? "#e0575b" : mt.chipFill
-
-                    Text {
-                        id: tempText
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -2
-                        text: Math.round(root.cpuTemp) + "°"
-                        color: root.tempHot ? mt.textWhite : mt.chipInk
-                        font.family: mt.fontFamily
-                        font.pixelSize: 22
-                        font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
-                    }
-                }
-
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -2
-                    leftPadding: 4
-                    spacing: 1
-
-                    Text {
-                        text: "Die temperature"
-                        color: root.tempHot ? "#e0575b" : mt.ink
-                        font.family: mt.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
-                    }
-                    Text {
-                        text: root.tempHot ? "running hot · Celsius" : "Celsius, package sensor"
-                        color: mt.inkSub
-                        font.family: mt.fontFamily
-                        font.pixelSize: 10
-                    }
-                }
-            }
         }
 
         LoadGauge {
@@ -316,6 +280,19 @@ ZenkaiPopup {
                     }
                 }
             }
+        }
+
+        LoadGauge {
+            visible: root.hasTemp
+            width: root.innerW
+            title: "Temperature"
+            pct: Math.max(0, Math.min(100, root.cpuTemp))
+            word: root.tempWords[root.tempTier]
+            tint: root.tierFill[root.tempTier]
+            plain: root.tempTier >= 2
+            hot: root.tempHot
+            wave: root.fillWave
+            shake: root.tempHot ? root.shakeX : 0
         }
     }
 }

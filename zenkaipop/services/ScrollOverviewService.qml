@@ -112,8 +112,7 @@ Singleton {
             body += "\nhyprpm said: " + root.loadLog.split("\n").slice(0, 3).join(" ").slice(0, 220)
         else
             body += "\nIs it installed? Settings > Hyprland > Overview shows the install commands."
-        Quickshell.execDetached([ "notify-send", "-a", "Shell", "-u", "normal", "-i", "material:view_carousel",
-            "Scroll overview did not start", body ])
+        console.warn("ScrollOverviewService: Scroll overview did not start - " + body)
     }
 
     function load() {

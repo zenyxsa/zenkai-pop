@@ -315,24 +315,15 @@ Singleton {
         const goDark = root.dark
         if (goDark === wasDark)
             return
-        // switchwall.sh runs illogical-impulse's "wallpaper is lower resolution
-        // than your monitor, upscale it?" check (Upscayl) from switch(), as a
-        // BACKGROUND job (`check_and_prompt_upscale ... &`), and it does so
-        // even with --noswitch. Flipping light/dark doesn't change the
-        // wallpaper, so that notice is noise here. The script runs with a
-        // small notify-send stub first on PATH that drops only messages
-        // mentioning Upscayl / resolution and hands every other notification
-        // to the real notify-send. The stub lives in a fixed cache folder and
-        // is never deleted: the background job can outlive switchwall.sh
-        // itself, and a temp folder removed on exit would let the notice
-        // through. Picking a wallpaper doesn't come through here, so its
-        // notice is unchanged.
+        // switchwall.sh can emit background notifications (such as Upscayl /
+        // resolution prompts) even with --noswitch. Flipping light/dark is a
+        // system scheme sync, not a wallpaper change, so suppress all
+        // notify-send calls from it via a no-op stub first on PATH.
         const script = "s=\"$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh\"\n"
             + "if [ -f \"$s\" ]; then\n"
             + "d=\"${XDG_CACHE_HOME:-$HOME/.cache}/zenkaipop/nonotify\"\n"
             + "mkdir -p \"$d\" || exit 1\n"
-            + "real=$(PATH=\"${PATH//$d:/}\" command -v notify-send) || real=true\n"
-            + "printf '%s\\n' '#!/bin/sh' 'case \"$*\" in *[Uu]psc*|*[Rr]esolution*) exit 0;; esac' \"exec \\\"$real\\\" \\\"\\$@\\\"\" > \"$d/notify-send.tmp\" && chmod +x \"$d/notify-send.tmp\" && mv \"$d/notify-send.tmp\" \"$d/notify-send\"\n"
+            + "printf '%s\\n' '#!/bin/sh' 'exit 0' > \"$d/notify-send.tmp\" && chmod +x \"$d/notify-send.tmp\" && mv \"$d/notify-send.tmp\" \"$d/notify-send\"\n"
             + "PATH=\"$d:$PATH\" bash \"$s\" --mode \"$1\" --noswitch\n"
             + "else gsettings set org.gnome.desktop.interface color-scheme \"prefer-$1\"; fi\n"
         Quickshell.execDetached(["bash", "-c", script, "bash", goDark ? "dark" : "light"])

@@ -637,12 +637,6 @@ Singleton {
         if (st && st.fallback && st.message !== "" && st.message !== root._lastFallbackNotice) {
             root._lastFallbackNotice = st.message;
             console.warn("WallpaperService:", st.message);
-            if (SettingsService.flag("wallpaper.video")) {
-                Quickshell.execDetached([
-                    "notify-send", "-a", "Zenkai Pop", "-i", "video-display",
-                    "Video wallpaper hardware decode", st.message
-                ]);
-            }
         }
     }
 

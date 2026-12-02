@@ -17,8 +17,11 @@ ZenkaiPlate {
     property string label: ""
     property string glyph: ""
     property real pct: 0
+    property string unit: "%"
     // The ink for the icon and the name: dark, white on the red plate.
     property color ink: mt.colBorder
+
+    readonly property bool compact: plate.width < 125
 
     height: 100
 
@@ -54,9 +57,9 @@ ZenkaiPlate {
     StickerText {
         id: num
         x: 6
-        y: 28
+        y: plate.compact ? 32 : 28
         text: String(Math.round(plate.pct))
-        pixelSize: 44
+        pixelSize: plate.compact ? 36 : 44
         fillColor: plate.numberFill
         ringColor: plate.numberRing
     }
@@ -64,9 +67,9 @@ ZenkaiPlate {
     // Tucked against the numerals and sat on their baseline.
     StickerText {
         x: num.x + num.width - 6
-        y: 48
-        text: "%"
-        pixelSize: 18
+        y: plate.compact ? 45 : 48
+        text: plate.unit
+        pixelSize: plate.compact ? 15 : 18
         fillColor: plate.numberFill
         ringColor: plate.numberRing
     }

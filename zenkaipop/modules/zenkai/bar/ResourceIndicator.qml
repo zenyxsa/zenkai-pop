@@ -41,8 +41,8 @@ Item {
     // What the hover tag says. The temperature segment drops out on a machine
     // that has no sensor, so the tag never reads "· --".
     readonly property string tipText: "CPU " + Math.round(root.cpuPercent) + "%"
-        + (root.hasTemp ? " · " + root.tempLabel + "C" : "")
         + " · RAM " + Math.round(root.memPercent) + "%"
+        + (root.hasTemp ? " · " + root.tempLabel + "C" : "")
 
     signal clicked()
 
@@ -102,9 +102,28 @@ Item {
                 }
             }
 
-            // The chip's temperature sits between CPU and RAM: it belongs to
-            // the CPU figure above it. Absent (not zero) on a machine without
-            // a sensor, so the stack closes up instead of leaving a hole.
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 1
+                MaterialIcon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: root.memGlyphName
+                    size: 18
+                    color: root.memHot ? "#e0575b" : mt.chipInk
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: root.memPercent + "%"
+                    color: root.memHot ? "#e0575b" : mt.chipInk
+                    font.family: mt.fontFamily
+                    font.pixelSize: mt.fontSizeInfo
+                    font.weight: Font.ExtraBold
+                    font.styleName: mt.fontStyleBold
+                }
+            }
+
+            // Temperature, 3rd in the stack. Absent (not zero) on a machine
+            // without a sensor, so the stack closes up instead of leaving a hole.
             Column {
                 visible: root.hasTemp
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -119,26 +138,6 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.tempLabel
                     color: root.tempHot ? "#e0575b" : mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
-                }
-            }
-
-            Column {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 1
-                MaterialIcon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    name: root.memGlyphName
-                    size: 18
-                    color: root.memHot ? "#e0575b" : mt.chipInk
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.memPercent + "%"
-                    color: root.memHot ? "#e0575b" : mt.chipInk
                     font.family: mt.fontFamily
                     font.pixelSize: mt.fontSizeInfo
                     font.weight: Font.ExtraBold
@@ -171,8 +170,26 @@ Item {
                 }
             }
 
-            // Temperature, tucked against the CPU figure it belongs to. Hidden
-            // where there is no sensor (see the vertical version above).
+            RowLayout {
+                spacing: 5
+                MaterialIcon {
+                    Layout.alignment: Qt.AlignVCenter
+                    name: root.memGlyphName
+                    size: 18
+                    color: root.memHot ? "#e0575b" : mt.chipInk
+                }
+                Text {
+                    text: root.memPercent + "%"
+                    color: root.memHot ? "#e0575b" : mt.chipInk
+                    font.family: mt.fontFamily
+                    font.pixelSize: mt.fontSizeInfo
+                    font.weight: Font.ExtraBold
+                    font.styleName: mt.fontStyleBold
+                }
+            }
+
+            // Temperature, 3rd in the pill. Hidden where there is no sensor
+            // (see the vertical version above).
             RowLayout {
                 visible: root.hasTemp
                 spacing: 5
@@ -185,24 +202,6 @@ Item {
                 Text {
                     text: root.tempLabel
                     color: root.tempHot ? "#e0575b" : mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
-                }
-            }
-
-            RowLayout {
-                spacing: 5
-                MaterialIcon {
-                    Layout.alignment: Qt.AlignVCenter
-                    name: root.memGlyphName
-                    size: 18
-                    color: root.memHot ? "#e0575b" : mt.chipInk
-                }
-                Text {
-                    text: root.memPercent + "%"
-                    color: root.memHot ? "#e0575b" : mt.chipInk
                     font.family: mt.fontFamily
                     font.pixelSize: mt.fontSizeInfo
                     font.weight: Font.ExtraBold
