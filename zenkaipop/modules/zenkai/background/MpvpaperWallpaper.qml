@@ -2,26 +2,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
-import "../../common/functions/VideoHwdecMath.js" as HwdecMath
+import qs.modules.common
+import "../../common/functions/GpuEngineMath.js" as EngineMath
 
 // Video wallpaper through mpvpaper instead of QtMultimedia.
 //
 // mpvpaper draws the video on its own Background-layer surface, so the shell's GPU work for a
-// video wallpaper is zero and mpv can use hardware decoding. This item draws nothing itself: it
-// only owns the mpvpaper process for one output. It has the same `path` / `paused` /
-// `restartOnPause` interface as VideoWallpaper.qml, so WallpaperLayer can use either.
-//
-// When `paused` is set:
-//   - restartOnPause false: mpv is paused through its own IPC socket, and continues where it
-//     was when `paused` clears (nothing extra needs installing).
-//   - restartOnPause true: the process is stopped (the still frame the shell already shows takes
-//     over) and started again, from the beginning, when `paused` clears.
-// If the IPC socket can't be reached, it behaves as restartOnPause until the item is reloaded.
-//
-// Edit Desktop (`hidden`): the surface can't shrink, so the process has to go. Just before it
-// does, the current frame is saved through mpv's socket (`frameReady`) so the shell can freeze
-// that frame inside the shrinking card; afterwards the video starts again at the point it was
-// stopped (or from the start with restartOnPause).
+// video wallpaper is zero and mpv can use hardware decoding + GPU selection. This item draws
+// nothing itself: it only owns the mpvpaper process for one output. It has the same `path` /
+// `paused` / `restartOnPause` interface as VideoWallpaper.qml, so WallpaperLayer can use either.
 Item {
     id: root
 
@@ -29,42 +18,49 @@ Item {
     property string screenName: ""
     property bool paused: false
     property bool restartOnPause: false
-
-    // Edit Desktop: the wallpaper shrinks into a card, but mpvpaper's surface is full screen and
-    // can't shrink, so it would sit over the whole edit screen. While `hidden` the process is
-    // stopped (whatever restartOnPause says) so the shell's own picture shrinks instead.
     property bool hidden: false
 
-    // Emitted with the path of a picture of the frame that was showing when `hidden` was set.
     signal frameReady(string path)
-
-    // Emitted when mpvpaper could not be started (not installed, bad output name, ...), so the
-    // caller can fall back to the built-in player.
     signal failed()
 
     // Extra mpv options; the defaults are the ones a wallpaper wants.
     // load-scripts=no prevents /etc/mpv/scripts/mpris.so from exposing live wallpapers as music/media.
     // hwdec-software-fallback=yes allows clean recovery on unsupported codecs/frames.
     property string baseMpvOptions: "no-audio load-scripts=no loop=inf panscan=1.0 terminal=no screenshot-format=jpg screenshot-jpeg-quality=95 hwdec-software-fallback=yes scale=bilinear dscale=bilinear dither-depth=no"
-    readonly property var hwdecState: WallpaperService.hwdecState
-    readonly property string mpvOptions: HwdecMath.buildMpvOptions(root.baseMpvOptions, root.hwdecState)
 
-    // Track the hwdec/device the running mpvpaper process was launched with so
-    // selector changes can apply live via IPC or restart cleanly without restarting the shell.
-    property string activeHwdec: ""
-    property string activeVaapiDevice: ""
-    property string activeDriverEnv: ""
-    property string activeEffective: ""
+    readonly property string launcherScript: Directories.script("wallpapers/mpvpaper-run.sh")
+    readonly property string reaperScript: Directories.script("wallpapers/mpvpaper-reap.sh")
+    readonly property var engineState: GpuEngineService.engineState
+    readonly property string mpvOptions: EngineMath.buildEngineMpvOptions(root.baseMpvOptions, root.engineState)
+    // Environment overrides (DRI_PRIME=, LIBVA_DRIVER_NAME=, __EGL_VENDOR_LIBRARY_FILENAMES=,
+    // VK_ICD_FILENAMES=) are built by GpuEngineMath.js and passed via mpvpaper-run.sh.
+    readonly property string envSignature: (root.engineState && Array.isArray(root.engineState.envPairs))
+        ? root.engineState.envPairs.join("|") : ""
+    readonly property string argsSignature: (root.engineState && Array.isArray(root.engineState.mpvArgs))
+        ? root.engineState.mpvArgs.join("|") : ""
+
+    // Track the GPU/rendering/decoder spec the running mpvpaper process was launched with
+    property string activeEnvSig: ""
+    property string activeArgsSig: ""
+    property string activeDecoder: ""
+    property bool activeFallback: false
     property bool restarting: false
     property int hwdecVerifyTries: 0
-    readonly property string envPrefix: (root.hwdecState.driverEnv && root.hwdecState.vaapiDevice)
-        ? ("LIBVA_DRIVER_NAME=" + root.hwdecState.driverEnv + " ") : ""
+
+    // Live diagnostics read from mpv IPC
+    property string liveHwdec: ""
+    property string liveVo: ""
+    property string liveGpuApi: ""
+    property string liveCodec: ""
+    property int liveWidth: 0
+    property int liveHeight: 0
+    property real liveFps: 0
+    property int liveDropped: 0
 
     // mpv's control socket (one per output)
     readonly property string socketPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp")
         + "/zenkaipop-mpvpaper-" + root.screenName + ".sock"
 
-    // Set when the socket never came up: pausing then means stopping the process.
     property bool ipcFailed: false
     readonly property bool stopOnPause: root.restartOnPause || root.ipcFailed
 
@@ -74,8 +70,6 @@ Item {
     property real resumeAt: 0
     property real startAt: 0
 
-    // True once the process may stop for Edit Desktop (after the frame is saved, or at once if
-    // it can't be).
     property bool gone: false
     property bool capturing: false
 
@@ -85,15 +79,44 @@ Item {
     property double startedAt: 0
     property int connectTries: 0
 
-    // Kills any mpvpaper left over for this output (found by its control-socket path). A stopped
-    // or reloaded mpvpaper does not always exit when asked, and every leftover keeps decoding the
-    // video and holds its own copy of it in memory. Runs before each start, and 1.5 s after each
-    // stop. pgrep -x only lists processes named mpvpaper, so this shell never matches itself.
-    readonly property string reapCmd: "for p in $(pgrep -x mpvpaper); do tr '\\0' ' ' < /proc/$p/cmdline | grep -qF -- 'input-ipc-server="
-        + root.socketPath + "' && kill -9 $p; done; true"
+    function publishStats() {
+        if (!root.screenName)
+            return
+        GpuEngineService.updateLiveStats(root.screenName, {
+            screen: root.screenName,
+            running: proc.running,
+            gpuName: root.engineState.gpuName,
+            gpuVendor: root.engineState.gpuVendor,
+            gpuPciId: root.engineState.gpuPciId,
+            renderBackend: root.engineState.renderBackend,
+            decoderBackend: root.engineState.decoderBackend,
+            hwdecCurrent: root.liveHwdec || "none",
+            vo: root.liveVo,
+            gpuApi: root.liveGpuApi,
+            videoCodec: root.liveCodec,
+            width: root.liveWidth,
+            height: root.liveHeight,
+            fps: root.liveFps,
+            droppedFrames: root.liveDropped
+        })
+    }
 
     function sendCommand(args, id) {
         sock.write(JSON.stringify({ command: args, request_id: id }) + "\n")
+    }
+
+    function queryDiagnostics() {
+        if (!proc.running || !sock.connected)
+            return
+        root.sendCommand(["get_property", "hwdec-current"], 20)
+        root.sendCommand(["get_property", "estimated-vf-fps"], 21)
+        root.sendCommand(["get_property", "frame-drop-count"], 22)
+        root.sendCommand(["get_property", "video-params/w"], 23)
+        root.sendCommand(["get_property", "video-params/h"], 24)
+        root.sendCommand(["get_property", "video-codec"], 25)
+        root.sendCommand(["get_property", "current-vo"], 26)
+        root.sendCommand(["get_property", "gpu-api"], 27)
+        sock.flush()
     }
 
     function startCapture() {
@@ -118,7 +141,6 @@ Item {
             root.frameReady(root.framePath)
         else
             console.warn("MpvpaperWallpaper: could not save the current frame for Edit Desktop; showing the first frame")
-        // Ask mpv to exit by itself as well: a paused mpvpaper may be slow to act on SIGTERM.
         root.sendCommand(["quit"], 3)
         sock.flush()
         root.gone = true
@@ -137,6 +159,15 @@ Item {
         }
     }
 
+    onPausedChanged: root.sendPause()
+
+    function sendPause() {
+        if (!sock.connected)
+            return
+        sock.write(JSON.stringify({ command: ["set_property", "pause", root.paused] }) + "\n")
+        sock.flush()
+    }
+
     function onLine(line) {
         try {
             const r = JSON.parse(line)
@@ -146,7 +177,9 @@ Item {
                 root.finishCapture(r.error === "success")
             else if (r.request_id === 4) {
                 const cur = typeof r.data === "string" ? r.data : ""
-                if (root.activeEffective === "vaapi") {
+                root.liveHwdec = cur || "no"
+                root.publishStats()
+                if (root.activeDecoder === "vaapi" || root.activeDecoder === "nvdec" || root.activeDecoder === "vulkan") {
                     if (cur !== "" && cur !== "no") {
                         root.hwdecVerifyTries = 0
                     } else {
@@ -154,62 +187,80 @@ Item {
                         if (root.hwdecVerifyTries < 4 && proc.running && sock.connected) {
                             hwdecVerifyTimer.restart()
                         } else if (r.error !== "success" || cur === "" || cur === "no") {
-                            WallpaperService.reportHwdecFailure("mpv hwdec-current=" + (cur || "none"))
+                            if (root.activeDecoder === "vaapi")
+                                WallpaperService.reportHwdecFailure("mpv hwdec-current=" + (cur || "none"))
                         }
                     }
                 }
             } else if (r.request_id === 5 && r.error === "success" && typeof r.data === "number" && r.data > 0.05) {
                 root.startAt = r.data
+            } else if (r.request_id === 20 && r.error === "success") {
+                root.liveHwdec = String(r.data || "no")
+                root.publishStats()
+            } else if (r.request_id === 21 && r.error === "success" && typeof r.data === "number") {
+                root.liveFps = Math.round(r.data * 10) / 10
+                root.publishStats()
+            } else if (r.request_id === 22 && r.error === "success" && typeof r.data === "number") {
+                root.liveDropped = Math.round(r.data)
+                root.publishStats()
+            } else if (r.request_id === 23 && r.error === "success" && typeof r.data === "number") {
+                root.liveWidth = Math.round(r.data)
+            } else if (r.request_id === 24 && r.error === "success" && typeof r.data === "number") {
+                root.liveHeight = Math.round(r.data)
+                root.publishStats()
+            } else if (r.request_id === 25 && r.error === "success") {
+                root.liveCodec = String(r.data || "")
+            } else if (r.request_id === 26 && r.error === "success") {
+                root.liveVo = String(r.data || "")
+            } else if (r.request_id === 27 && r.error === "success") {
+                root.liveGpuApi = String(r.data || "")
+                root.publishStats()
             }
         } catch (e) {
         }
     }
 
     function applyHwdecLive() {
-        const st = root.hwdecState
         if (!proc.running)
             return
-        if (st.hwdec === root.activeHwdec && st.vaapiDevice === root.activeVaapiDevice
-                && (st.driverEnv || "") === root.activeDriverEnv)
+        if (root.envSignature === root.activeEnvSig && root.argsSignature === root.activeArgsSig)
             return
-        if (sock.connected && st.vaapiDevice === root.activeVaapiDevice
-                && (st.driverEnv || "") === root.activeDriverEnv) {
-            root.activeHwdec = st.hwdec
-            root.activeEffective = st.effective
-            root.hwdecVerifyTries = 0
-            root.sendCommand(["set_property", "hwdec", st.hwdec], 11)
-            sock.flush()
-            if (st.effective === "vaapi")
-                hwdecVerifyTimer.restart()
-            return
-        }
-        // Device or libva driver changed: restart mpvpaper cleanly without restarting the shell.
+        // Any GPU, rendering backend, decoder, or env override changed: restart mpvpaper cleanly without restarting the shell.
         if (sock.connected) {
             root.sendCommand(["get_property", "time-pos"], 5)
             root.sendCommand(["quit"], 12)
             sock.flush()
         }
         root.restarting = true
-        hwdecRestartTimer.restart()
+        engineRestartTimer.restart()
     }
 
-    onHwdecStateChanged: root.applyHwdecLive()
+    onEnvSignatureChanged: root.applyHwdecLive()
+    onArgsSignatureChanged: root.applyHwdecLive()
 
     Timer {
-        id: hwdecRestartTimer
-        interval: 80
+        id: engineRestartTimer
+        interval: 90
         onTriggered: root.restarting = false
     }
 
     Timer {
         id: hwdecVerifyTimer
-        interval: 600
+        interval: 700
         onTriggered: {
-            if (proc.running && sock.connected && root.activeEffective === "vaapi") {
+            if (proc.running && sock.connected) {
                 root.sendCommand(["get_property", "hwdec-current"], 4)
                 sock.flush()
             }
         }
+    }
+
+    Timer {
+        id: diagTimer
+        interval: 2000
+        repeat: true
+        running: proc.running && sock.connected && GpuEngineService.monitoring
+        onTriggered: root.queryDiagnostics()
     }
 
     Process {
@@ -231,7 +282,10 @@ Item {
     Timer {
         interval: 1500
         running: !root.wanted && root.path !== "" && root.screenName !== ""
-        onTriggered: reaper.exec(["sh", "-c", root.reapCmd])
+        onTriggered: {
+            if (root.socketPath)
+                reaper.exec(["sh", root.reaperScript, root.socketPath])
+        }
     }
 
     Timer {
@@ -240,54 +294,49 @@ Item {
         onTriggered: root.finishCapture(false)
     }
 
-    function sendPause() {
-        if (!sock.connected)
-            return
-        sock.write(JSON.stringify({ command: ["set_property", "pause", root.paused] }) + "\n")
-        sock.flush()
-    }
-
-    onPausedChanged: root.sendPause()
-
     Process {
         id: proc
 
         running: root.wanted
-        command: ["sh", "-c", root.reapCmd + "; " + root.envPrefix + "exec mpvpaper \"$@\"", "sh", "-o",
-            root.mpvOptions + " input-ipc-server=" + root.socketPath + (root.paused ? " pause=yes" : "")
-                + (root.startAt > 0 ? " start=" + root.startAt.toFixed(3) : ""),
-            root.screenName, root.path]
+        command: [
+            "sh",
+            root.launcherScript,
+            root.socketPath,
+            root.screenName,
+            root.path,
+            root.mpvOptions
+                + " input-ipc-server=" + root.socketPath
+                + (root.paused ? " pause=yes" : "")
+                + (root.startAt > 0 ? " start=" + root.startAt.toFixed(3) : "")
+        ].concat(root.engineState.envPairs || [])
 
         onStarted: {
             root.startedAt = Date.now()
             root.connectTries = 0
             root.hwdecVerifyTries = 0
             root.startAt = 0
-            root.activeHwdec = root.hwdecState.hwdec
-            root.activeVaapiDevice = root.hwdecState.vaapiDevice
-            root.activeDriverEnv = root.hwdecState.driverEnv || ""
-            root.activeEffective = root.hwdecState.effective
-            // mpvpaper maps its surface a little after it starts (and slower on
-            // a big video): put the desktop widgets back on top once it is
-            // there. Twice, so a slow start is caught too.
+            root.activeEnvSig = root.envSignature
+            root.activeArgsSig = root.argsSignature
+            root.activeDecoder = root.engineState.decoderBackend
+            root.activeFallback = !!root.engineState.fallback
+            root.publishStats()
             lateRestack.restart()
             laterRestack.restart()
         }
         onExited: (code, status) => {
             sock.connected = false
             hwdecVerifyTimer.stop()
-            // Asked to stop (paused, path changed, item destroyed, hwdec restart): nothing to report.
+            root.publishStats()
             if (!root.wanted)
                 return
             if (code !== 0) {
-                // Any failure while VA-API was active falls back cleanly to software decoding.
-                if (root.activeEffective === "vaapi" && !WallpaperService.hwdecRuntimeFailed) {
-                    WallpaperService.reportHwdecFailure("mpvpaper exited with code " + code + " under VA-API")
+                if (!root.activeFallback && !GpuEngineService.runtimeFailed) {
+                    GpuEngineService.reportRuntimeFailure("mpvpaper exited with code " + code + " (" + root.activeDecoder + ")")
                     return
                 }
                 if (Date.now() - root.startedAt < 3000) {
                     console.warn("MpvpaperWallpaper: mpvpaper exited with code " + code
-                        + " right after starting (is it installed? `mpvpaper -d` lists outputs); using the built-in player")
+                        + " right after starting; using the built-in player")
                     root.failed()
                 }
             }
@@ -300,12 +349,11 @@ Item {
         path: root.socketPath
         connected: false
 
-        // The state may have changed while it was connecting.
         onConnectedChanged: if (connected) {
             root.sendPause()
-            if (root.activeEffective === "vaapi")
-                hwdecVerifyTimer.restart()
-            // mpv's socket is up, so its surface is too.
+            hwdecVerifyTimer.restart()
+            if (GpuEngineService.monitoring)
+                root.queryDiagnostics()
             WallpaperService.restackWidgets()
         }
 
@@ -314,7 +362,6 @@ Item {
         }
     }
 
-    // mpv creates its socket a moment after it starts; keep trying for a few seconds.
     Timer {
         interval: 500
         repeat: true
@@ -328,5 +375,9 @@ Item {
             }
             sock.connected = true
         }
+    }
+
+    Component.onDestruction: {
+        GpuEngineService.updateLiveStats(root.screenName, null)
     }
 }

@@ -265,6 +265,8 @@ SettingsPage {
         }
     }
 
+    LiveWallpaperEngineSection {}
+
     SectionCard {
         title: "Widgets"
 

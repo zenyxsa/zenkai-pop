@@ -615,6 +615,12 @@ Singleton {
         root.hwdecRuntimeError = "";
         root._lastFallbackNotice = "";
         SettingsService.set("wallpaper.hwdec", next);
+        if (next === "vaapi")
+            GpuEngineService.setDecoderBackend("vaapi", "");
+        else if (next === "software")
+            GpuEngineService.setDecoderBackend("software", "");
+        else
+            GpuEngineService.setDecoderBackend("auto", "");
         root.probeHwdec();
     }
 
