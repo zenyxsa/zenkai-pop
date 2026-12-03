@@ -41,8 +41,8 @@ Interactive Bongo Cat drums to the rhythm in the media popup and dock card. Pair
 </td>
 <td width="50%" valign="top">
 <img src="assets/showcase-intel-vaapi.jpg" alt="Wallpaper & Hardware decode settings with Intel VA-API detection" width="100%">
-<br><b>Video Wallpaper: Intel VA-API Hardware Decode</b><br>
-Live hardware-accelerated video decoding (Intel VA-API, Software CPU, or Auto) powered by <code>mpvpaper</code>. Automatic fallback to software decode on driver mismatch, with intelligent window-pause policies.
+<br><b>Live Wallpaper Engine: GPU, VA-API &amp; CPU Switcher</b><br>
+1-click switching between <b>Intel VA-API</b>, <b>Dedicated GPU</b>, and <b>CPU (Software)</b> powered by <code>mpvpaper</code>, with independent rendering/decoding, hybrid-laptop NVIDIA isolation, and live diagnostics.
 </td>
 </tr>
 <tr>
@@ -73,10 +73,10 @@ Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> to customize your deskt
 </ul>
 </td>
 <td width="50%" valign="top">
-<b>⚡ Intel VA-API Hardware Video Decoding</b>
+<b>⚡ GPU-Aware Live Wallpaper Engine</b>
 <ul>
-  <li><b>GPU Video Wallpapers</b>: Smooth 60fps/120fps live video backgrounds with minimal CPU usage using <code>mpvpaper</code> and Intel VA-API hardware acceleration (<code>--hwdec=vaapi</code>).</li>
-  <li><b>Auto Detection & Graceful Fallback</b>: Scans <code>/dev/dri/renderD*</code> and <code>vainfo</code> for <code>VAEntrypointVLD</code>. Seamlessly drops back to software CPU decode if drivers or codecs are unavailable.</li>
+  <li><b>1-Click Engine Mode</b>: Switch effortlessly between <b>Intel VA-API</b>, <b>Dedicated GPU</b>, and <b>CPU (Software)</b> in <i>Settings &gt; Desktop &gt; Live Wallpaper Engine</i>, with expandable advanced profiles, Vulkan/OpenGL/VA-API/NVDEC controls, and live process diagnostics.</li>
+  <li><b>Hybrid-Laptop NVIDIA Isolation</b>: Explicit <code>gpu-hwdec-interop=vaapi</code> and Mesa EGL/Vulkan isolation keep <code>mpvpaper</code> on Intel <code>/dev/dri/renderD128</code> with zero NVIDIA FDs or <code>libcuda.so</code> initialization, with graceful fallback on unsupported codecs.</li>
 </ul>
 </td>
 </tr>
@@ -117,7 +117,7 @@ Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> to customize your deskt
 <td valign="top">
 <b>🌡️ CPU Temperature in the Usage Pill</b>
 <ul>
-  <li><b>Live die temperature</b>: The bar's CPU &amp; RAM pill now shows the chip's temperature beside the load, and the popup adds a temperature keycap between the processor gauge and the memory readout.</li>
+  <li><b>Live die temperature</b>: Shown as the 3rd reading in the bar's CPU &amp; RAM pill, and promoted to a matching <b>TEMP</b> plate and 10-segment gauge in the popup alongside Processor and Memory.</li>
   <li><b>Reads the right sensor</b>: Prefers the package/die label (<code>Package id 0</code> on Intel <code>coretemp</code>, <code>Tctl</code>/<code>Tdie</code> on AMD <code>k10temp</code>/<code>zenpower</code>), falls back to <code>acpitz</code> or any readable hwmon chip, and hides the figure entirely on machines with no sensor.</li>
   <li><b>Its own alert threshold</b>: Settings &gt; Bar &gt; <i>CPU temp alert at</i> (85 °C by default, 0 = off) turns the thermometer red when the chip runs hot.</li>
 </ul>
