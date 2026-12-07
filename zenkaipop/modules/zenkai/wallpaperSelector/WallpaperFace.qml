@@ -511,6 +511,27 @@ Item {
         face.flash("lock")
     }
 
+    function setBoth(all, path) {
+        if ((path === undefined || path === "") && face.viewWh && face.viewPath === "") {
+            const wh = face.viewWh
+            WallhavenService.fetch(wh, p => face.setBoth(all, p))
+            return
+        }
+        const p = (path !== undefined && path !== "") ? path : face.viewPath
+        if (p === "")
+            return
+        if (all) {
+            WallpaperService.setWallpaper(p)
+            if (WallpaperService.separateLock)
+                WallpaperService.setLockWallpaper(p)
+        } else {
+            WallpaperService.setWallpaper(p, face.screenName)
+            if (WallpaperService.separateLock)
+                WallpaperService.setLockWallpaper(p, face.screenName)
+        }
+        face.flash("both")
+    }
+
     function flash(which) {
         face.justSet = which
         flashTimer.restart()
@@ -1810,8 +1831,9 @@ Item {
         WallpaperActionKey {
             id: deskKey
             x: viewerArea.panelX
-            y: face.viewWh ? infoCol.y + infoCol.height + 14 : 214
+            y: face.viewWh ? infoCol.y + infoCol.height + 14 : 186
             capW: viewerArea.panelW - 8
+            capH: 62
             icon: viewerArea.whDownloading ? "download" : "desktop_windows"
             label: viewerArea.whDownloading
                 ? "Downloading \u00b7 " + WallhavenService.humanSize(WallhavenService.fetched) + " of " + WallhavenService.humanSize(face.viewWh.size)
@@ -1824,8 +1846,9 @@ Item {
         WallpaperActionKey {
             id: lockKey
             x: viewerArea.panelX
-            y: face.viewWh ? deskKey.y + deskKey.implicitHeight + 10 : 312
+            y: deskKey.y + deskKey.implicitHeight + 8
             capW: viewerArea.panelW - 8
+            capH: 62
             icon: "lock"
             label: "Set as Lockscreen"
             available: !viewerArea.whDownloading
@@ -1833,10 +1856,23 @@ Item {
             onClicked: all => face.setLock(all)
         }
 
+        WallpaperActionKey {
+            id: bothKey
+            x: viewerArea.panelX
+            y: lockKey.y + lockKey.implicitHeight + 8
+            capW: viewerArea.panelW - 8
+            capH: 62
+            icon: "wallpaper"
+            label: "Set for Both"
+            available: !viewerArea.whDownloading
+            done: face.justSet === "both"
+            onClicked: all => face.setBoth(all)
+        }
+
         Text {
             id: viewerNote
             x: viewerArea.panelX
-            y: face.viewWh ? lockKey.y + lockKey.implicitHeight + 10 : 410
+            y: bothKey.y + bothKey.implicitHeight + 8
             width: viewerArea.panelW
             wrapMode: Text.WordWrap
             color: mt.pInkSub
