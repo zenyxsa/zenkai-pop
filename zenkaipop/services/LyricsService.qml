@@ -90,8 +90,8 @@ Singleton {
     readonly property var boiduBases: ["https://api.betterlyrics.org", "https://lyrics-api.boidu.dev"]
     readonly property string simpBase: "https://api-lyrics.simpmusic.org"
     readonly property string ytmBase: "https://music.youtube.com/youtubei/v1"
-    // the public key YouTube Music's own web page uses
-    readonly property string ytmKey: "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30"
+    // Optional YouTube Music Innertube key via environment (not hardcoded in source).
+    readonly property string ytmKey: Quickshell.env("ZENKAIPOP_YTM_KEY") || ""
     readonly property var ytmHeaders: ["-H", "User-Agent: Mozilla/5.0", "-H", "Origin: https://music.youtube.com", "-H", "Referer: https://music.youtube.com/"]
     // What is kept in the cache says which version of this list asked for it (see apply()):
     // a song kept as line-synced before a provider was added is asked for once more.
@@ -946,6 +946,10 @@ Singleton {
     // lines (line by line only). YouTube's own page does the same; it is not given out in every
     // country, and a video with no lyrics tab is "Not found".
     function pYoutubeMusic(ctx, cb) {
+        if (root.ytmKey === "") {
+            cb(null)
+            return
+        }
         const st = { answered: false }
         const web = { clientName: "WEB_REMIX", clientVersion: "1.20240101.01.00" }
         const ask = (path, body, then) => {
