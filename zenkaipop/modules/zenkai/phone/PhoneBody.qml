@@ -632,7 +632,7 @@ Item {
         // (turnLite): two bodies are redrawn every frame then, and rebuilding
         // each one's mip chain every frame is wasted on something that is
         // moving that fast. It comes back, with the full quality, once it lands.
-        layer.mipmap: !root.turnLite
+        layer.mipmap: !root.turnLite && !root.moving
         layer.textureSize: Qt.size(Math.ceil(width * root.renderScale * root.ss),
                                    Math.ceil(height * root.renderScale * root.ss))
 

@@ -714,12 +714,21 @@ Item {
             rowSpacing: status_Bar.vertical ? status_Bar.vGap : status_Bar.zoneGap
         }
 
-        // Fixed dead-center on the bar, so it can't drift when the left or
-        // right zone changes width. On a standing bar it sits between the two
-        // zones, so it steps aside when they leave no room for it.
+        // Dead-center on the bar whenever there is room, and clamped between
+        // leftGroup and rightGroup so scaling or extra pills never overlap it.
+        // On a standing bar it sits between the two zones, stepping aside when
+        // they leave no room for it.
         GridLayout {
             id: centerGroup
-            anchors.centerIn: parent
+            readonly property real centerGap: status_Bar.zoneGap
+            readonly property real minX: leftGroup.width > 0 ? leftGroup.width + centerGap : 0
+            readonly property real maxX: rightGroup.width > 0
+                ? Math.max(minX, content.width - rightGroup.width - centerGap - width)
+                : Math.max(minX, content.width - width)
+            x: status_Bar.vertical
+                ? (content.width - width) / 2
+                : Math.max(minX, Math.min(maxX, (content.width - width) / 2))
+            y: (content.height - height) / 2
             visible: !status_Bar.vertical
                 || content.height > leftGroup.height + rightGroup.height + centerGroup.implicitHeight + 24
             columns: status_Bar.vertical ? 1 : 100

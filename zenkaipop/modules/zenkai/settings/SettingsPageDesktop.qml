@@ -8,9 +8,20 @@ SettingsPage {
     id: page
 
     readonly property var src: host ? host.source : null
-    onVisibleChanged: if (visible) {
-        AppThemeService.refreshStatus()
-        WallpaperService.probeHwdec()
+    Timer {
+        id: visibleRefreshTimer
+        interval: 180
+        onTriggered: {
+            AppThemeService.refreshStatus()
+            WallpaperService.probeHwdec()
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible)
+            visibleRefreshTimer.restart()
+        else
+            visibleRefreshTimer.stop()
     }
 
     // The lockscreen wallpaper's name (no folder, no extension), for its tile.
