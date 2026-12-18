@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Build and generated output
+build/
+dist/
+.cache/
+*.qmlc
+*.jsc
+*.o
+*.a
+*.so
+
+# Runtime data and logs
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+secrets.json
+*_secret.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
