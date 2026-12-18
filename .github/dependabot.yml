@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /zenkaipop/scripts/cava/zenkai-analyzer-rs
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: cargo
+    directory: /zenkaipop/scripts/discordVoice/discord-voice-bridge-rs
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
